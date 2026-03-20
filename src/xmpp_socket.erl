@@ -111,7 +111,7 @@ new(SockMod, Socket, Opts) ->
     SockPeer =  proplists:get_value(sock_peer_name, Opts, none),
     XMLStream = case get_owner(SockMod, Socket) of
 		    Pid when Pid == self() ->
-			fxml_stream:new(self(), MaxStanzaSize);
+			ejabberd_xml_stream:new(self(), MaxStanzaSize);
 		    _ ->
 			undefined
 		end,
@@ -229,10 +229,10 @@ reset_stream(#socket_state{xml_stream = XMLStream,
 			   sockmod = SockMod, socket = Socket,
 			   max_stanza_size = MaxStanzaSize} = SocketData) ->
     if XMLStream /= undefined ->
-	    XMLStream1 = try fxml_stream:reset(XMLStream)
+	    XMLStream1 = try ejabberd_xml_stream:reset(XMLStream)
 			 catch error:_ ->
-				 fxml_stream:close(XMLStream),
-				 fxml_stream:new(self(), MaxStanzaSize)
+				 ejabberd_xml_stream:close(XMLStream),
+				 ejabberd_xml_stream:new(self(), MaxStanzaSize)
 			 end,
 	    SocketData#socket_state{xml_stream = XMLStream1};
        true ->
@@ -432,7 +432,7 @@ release(#socket_state{xml_stream = XMLStream} = State) ->
     close(State),
     case XMLStream of
 	undefined -> ok;
-	_ -> fxml_stream:close(XMLStream)
+	_ -> ejabberd_xml_stream:close(XMLStream)
     end.
 
 -spec sockname(socket_state()) -> {ok, endpoint()} | {error, inet:posix()}.
@@ -508,7 +508,7 @@ parse(#socket_state{xml_stream = XMLStream,
 		    shaper = ShaperState} = SocketData, Data)
   when is_binary(Data) ->
     ?dbg("(~s) Received XML on stream = ~p", [pp(SocketData), Data]),
-    XMLStream1 = fxml_stream:parse(XMLStream, Data),
+    XMLStream1 = ejabberd_xml_stream:parse(XMLStream, Data),
     {ShaperState1, Pause} = shaper_update(ShaperState, byte_size(Data)),
     Ret = if Pause > 0 ->
 		  activate_after(Socket, self(), Pause);
